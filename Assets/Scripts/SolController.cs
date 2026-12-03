@@ -20,6 +20,14 @@ public class SolController : MonoBehaviour
     [Tooltip("Controlador de las point lights (se apagan de dia y se encienden de noche).")]
     [SerializeField] private PointLightController lucesPuntuales;
 
+    [Header("Musica")]
+    [Tooltip("AudioSource con la musica de dia. Si queda vacio se busca el objeto 'DayMusic'.")]
+    [SerializeField] private AudioSource musicaDia;
+    [Tooltip("AudioSource con la musica de noche. Si queda vacio se busca el objeto 'LiminalMusic'.")]
+    [SerializeField] private AudioSource musicaNoche;
+    [Tooltip("Duracion del fundido entre canciones, en segundos.")]
+    [SerializeField, Min(0f)] private float duracionFundidoMusica = 1.5f;
+
     [Header("Dia")]
     [SerializeField] private Color colorDia = new Color(1f, 0.95686275f, 0.8392157f);
     [SerializeField] private float intensidadDia = 1f;
@@ -53,6 +61,12 @@ public class SolController : MonoBehaviour
     private Color colorNieblaOriginal;
     private float densidadNieblaOriginal;
 
+    private Coroutine fundidoMusica;
+    private float volumenDia;
+    private float volumenNoche;
+    private bool musicaEsNoche;
+    private bool musicaTieneEstado;
+
     private void Awake()
     {
         if (sol == null)
@@ -76,6 +90,20 @@ public class SolController : MonoBehaviour
             RenderSettings.skybox = new Material(RenderSettings.skybox);
             tieneExposicion = true;
         }
+
+        // Música: si no está asignada en el Inspector, se buscan los objetos por nombre.
+        if (musicaDia == null)
+        {
+            musicaDia = BuscarAudio("DayMusic");
+        }
+
+        if (musicaNoche == null)
+        {
+            musicaNoche = BuscarAudio("LiminalMusic");
+        }
+
+        ConfigurarMusica(musicaDia, out volumenDia);
+        ConfigurarMusica(musicaNoche, out volumenNoche);
     }
 
     private void Start()
@@ -136,11 +164,13 @@ public class SolController : MonoBehaviour
 
     private void IniciarTransicion(bool noche)
     {
-        // Las point lights cambian de estado en el momento del clic.
+        // Las point lights y la música cambian de estado en el momento del clic.
         if (lucesPuntuales != null)
         {
             lucesPuntuales.SetActivo(noche);
         }
+
+        SetMusica(noche);
 
         if (transicion != null)
         {
@@ -237,5 +267,102 @@ public class SolController : MonoBehaviour
         {
             lucesPuntuales.SetActivo(noche);
         }
+
+        SetMusica(noche);
+    }
+
+    private static AudioSource BuscarAudio(string nombre)
+    {
+        GameObject objeto = GameObject.Find(nombre);
+        return objeto != null ? objeto.GetComponent<AudioSource>() : null;
+    }
+
+    private static void ConfigurarMusica(AudioSource fuente, out float volumen)
+    {
+        volumen = 0f;
+
+        if (fuente == null)
+        {
+            return;
+        }
+
+        // Guardamos el volumen configurado y dejamos la fuente lista para controlarla.
+        volumen = fuente.volume;
+        fuente.loop = true;
+        fuente.playOnAwake = false;
+        fuente.Stop();
+        fuente.volume = 0f;
+    }
+
+    private void SetMusica(bool noche)
+    {
+        if (musicaTieneEstado && musicaEsNoche == noche)
+        {
+            return;
+        }
+
+        musicaTieneEstado = true;
+        musicaEsNoche = noche;
+
+        if (fundidoMusica != null)
+        {
+            StopCoroutine(fundidoMusica);
+        }
+
+        fundidoMusica = StartCoroutine(FundirMusica(noche));
+    }
+
+    private IEnumerator FundirMusica(bool noche)
+    {
+        AudioSource entra = noche ? musicaNoche : musicaDia;
+        AudioSource sale = noche ? musicaDia : musicaNoche;
+        float volumenEntra = noche ? volumenNoche : volumenDia;
+
+        if (entra == null)
+        {
+            if (sale != null)
+            {
+                sale.volume = 0f;
+                sale.Stop();
+            }
+
+            fundidoMusica = null;
+            yield break;
+        }
+
+        if (entra.clip != null && !entra.isPlaying)
+        {
+            entra.Play();
+        }
+
+        float volumenSaleInicial = sale != null ? sale.volume : 0f;
+        float volumenEntraInicial = entra.volume;
+        float duracion = Mathf.Max(0.01f, duracionFundidoMusica);
+        float t = 0f;
+
+        while (t < 1f)
+        {
+            t += Time.deltaTime / duracion;
+            float k = Mathf.Clamp01(t);
+
+            entra.volume = Mathf.Lerp(volumenEntraInicial, volumenEntra, k);
+
+            if (sale != null)
+            {
+                sale.volume = Mathf.Lerp(volumenSaleInicial, 0f, k);
+            }
+
+            yield return null;
+        }
+
+        entra.volume = volumenEntra;
+
+        if (sale != null)
+        {
+            sale.volume = 0f;
+            sale.Stop();
+        }
+
+        fundidoMusica = null;
     }
 }
