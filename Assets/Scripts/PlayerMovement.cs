@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Movimiento en primera persona con WASD, mirada con el mouse, salto con Space
-/// y encendido/apagado de la lampara con E.
+/// Movimiento en primera persona con WASD, carrera con Shift izquierdo, mirada con el mouse,
+/// salto con Space y encendido/apagado de la lampara con E.
 /// Se espera en el objeto padre (FPPlayer), que debe tener un CharacterController.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
@@ -11,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
 {
     [Header("Movimiento")]
     [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float runSpeed = 8f;
     [SerializeField] private float jumpHeight = 1.2f;
 
     [Header("Camara")]
@@ -93,11 +94,14 @@ public class PlayerMovement : MonoBehaviour
         Vector3 direccion = transform.right * x + transform.forward * z;
         direccion = Vector3.ClampMagnitude(direccion, 1f);
 
-        // Animacion: en el Blend Tree de Jammo 0 es idle y 0.25 es caminar.
+        // Animacion: en el Blend Tree de Jammo 0 es idle, 0.25 es caminar y 0.6 es correr.
         bool caminando = x != 0f || z != 0f;
+        bool corriendo = caminando && Keyboard.current.leftShiftKey.isPressed;
+
         if (animator != null)
         {
-            animator.SetFloat(BlendHash, caminando ? 0.25f : 0f);
+            float blend = corriendo ? 0.6f : (caminando ? 0.25f : 0f);
+            animator.SetFloat(BlendHash, blend);
         }
 
         // Gravedad y salto.
@@ -118,7 +122,7 @@ public class PlayerMovement : MonoBehaviour
 
         velocityY += Physics.gravity.y * Time.deltaTime;
 
-        Vector3 movimiento = direccion * moveSpeed;
+        Vector3 movimiento = direccion * (corriendo ? runSpeed : moveSpeed);
         movimiento.y = velocityY;
 
         characterController.Move(movimiento * Time.deltaTime);
