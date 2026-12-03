@@ -6,7 +6,7 @@ public class README : MonoBehaviour
 /// Esto esta para sibir al git por ahora, pero recurda poner detalles
 /// sobre la distribucion del proyecto por ejemplo jsjs
 ///
-/// CONTROLES DEL JUGADOR (Escena Iluminacion, Play Mode)
+/// CONTROLES DEL JUGADOR (Escena Particles, Play Mode)
 ///   W / A / S / D -> Mover
 ///   Mouse         -> Mirar alrededor
 ///   Space         -> Saltar
@@ -14,7 +14,11 @@ public class README : MonoBehaviour
 ///   Escape        -> Liberar el cursor
 ///   Clic izquierdo -> Volver a bloquear el cursor
 ///
-/// CONTROLES DE PARTICULAS (Play Mode)
+/// DIA / NOCHE (Escena Particles, Play Mode)
+///   Clic (con la mira) sobre Six   -> Noche (enciende las point lights)
+///   Clic (con la mira) sobre Seven -> Dia (apaga las point lights)
+///
+/// CONTROLES DE PARTICULAS (Escena Particles, Play Mode)
 ///   F -> Activar / desactivar Fuego
 ///   C -> Activar / desactivar Chispas
 ///   N -> Activar / desactivar Niebla (VolumetricFog x4)

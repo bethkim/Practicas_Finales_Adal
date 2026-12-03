@@ -23,6 +23,14 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("Luz de la linterna que se prende/apaga con E.")]
     [SerializeField] private Light lampara;
 
+    [Header("Animaciones")]
+    [Tooltip("Animator de Jammo (hijo del jugador). Si queda vacio se busca automaticamente.")]
+    [SerializeField] private Animator animator;
+
+    // Hashes de los parametros del AnimatorController_Jamo.
+    private static readonly int BlendHash = Animator.StringToHash("Blend");
+    private static readonly int JumpHash = Animator.StringToHash("Jump");
+
     private CharacterController characterController;
     private float velocityY;
     private float yaw;
@@ -31,6 +39,12 @@ public class PlayerMovement : MonoBehaviour
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+
+        // Jammo es hijo del FPPlayer, asi que lo encontramos sin cablearlo en la escena.
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>();
+        }
     }
 
     private void Start()
@@ -79,6 +93,13 @@ public class PlayerMovement : MonoBehaviour
         Vector3 direccion = transform.right * x + transform.forward * z;
         direccion = Vector3.ClampMagnitude(direccion, 1f);
 
+        // Animacion: en el Blend Tree de Jammo 0 es idle y 0.25 es caminar.
+        bool caminando = x != 0f || z != 0f;
+        if (animator != null)
+        {
+            animator.SetFloat(BlendHash, caminando ? 0.25f : 0f);
+        }
+
         // Gravedad y salto.
         if (characterController.isGrounded && velocityY < 0f)
         {
@@ -88,6 +109,11 @@ public class PlayerMovement : MonoBehaviour
         if (characterController.isGrounded && Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             velocityY = Mathf.Sqrt(jumpHeight * -2f * Physics.gravity.y);
+
+            if (animator != null)
+            {
+                animator.SetTrigger(JumpHash);
+            }
         }
 
         velocityY += Physics.gravity.y * Time.deltaTime;
